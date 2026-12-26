@@ -1,0 +1,17 @@
+name: Formatting
+on: [push]
+jobs:
+  format:
+    name: 🪄 Formatting
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🔔 Check out
+        uses: actions/checkout@v6
+
+      - name: 🐫 OCaml
+        uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: 5
+
+      - name: 🏃 dune fmt
+        uses: ocaml/setup-ocaml/lint-fmt@v3

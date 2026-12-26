@@ -1,0 +1,23 @@
+name: Testing
+on: [push]
+jobs:
+  test:
+    name: 🧪 Testing
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🔔 Check out
+        uses: actions/checkout@v6
+
+      - name: 🐫 OCaml
+        uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: 5
+
+      - name: ⬇️ Dependencies
+        run: opam install . --deps-only --with-test
+
+      - name: 👷 Build
+        run: opam exec -- dune build
+
+      - name: 🧪 Test
+        run: opam exec -- dune test
