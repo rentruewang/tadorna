@@ -1,4 +1,0 @@
-(executable
- (public_name tadorna)
- (name main)
- (libraries tadorna))
