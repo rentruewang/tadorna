@@ -20,10 +20,16 @@ let intercept () =
   Alcotest.(check bool) "x" true (on_line line (point (2., 0.)));
   Alcotest.(check bool) "y" true (on_line line (point (0., 3.)))
 
+let general () =
+  let line = ax_by_c 3. 2. (-6.) in
+  Alcotest.(check bool) "x" true (on_line line (point (2., 0.)));
+  Alcotest.(check bool) "y" true (on_line line (point (0., 3.)))
+
 let equal () =
   let same = Alcotest.check line_t in
   same "sloped" (Line { m = 2.; b = 1. }) (Line { m = 2.; b = 1. });
   same "forms" (Line { m = -1.5; b = 3. }) (intercept_form 2. 3.);
+  same "scaled" (ax_by_c 1. 2. 3.) (ax_by_c 3. 6. 9.);
   same "horizontal" (Line { m = 0.; b = 5. }) (Line { m = 0.; b = 5. })
 
 let not_equal () =
@@ -68,6 +74,7 @@ let () =
         [
           test "slope" slope;
           test "intercept" intercept;
+          test "general" general;
           test "equal" equal;
           test "not equal" not_equal;
           test "close" close;

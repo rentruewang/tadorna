@@ -8,6 +8,9 @@ type line = Line of { m : float; b : float }
 (* t/a + y/b = 1 -> y = -(b/a)t + b *)
 let intercept_form a b = Line { m = -.b /. a; b }
 
+(* at + by + c = 0 -> y = -(a/b)t - c/b *)
+let ax_by_c a b c = Line { m = -.a /. b; b = -.c /. b }
+
 let line_equal ?(close = 1e-9) (Line l) (Line r) =
   let same x y = Float.abs (x -. y) <= close in
   same l.m r.m && same l.b r.b
