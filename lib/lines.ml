@@ -2,35 +2,32 @@
 
 type point = Point of { x : float; y : float }
 
-(* ax + by + c = 0 *)
-type line = Line of { a : float; b : float; c : float }
+(* y = mt + b. Here t is time, the x of a point, so a line is never vertical. *)
+type line = Line of { m : float; b : float }
 
-(* y = mx + b -> mx - y + b = 0 *)
-let slope_intercept m b = Line { a = m; b = -1.; c = b }
+(* t/a + y/b = 1 -> y = -(b/a)t + b *)
+let intercept_form a b = Line { m = -.b /. a; b }
 
-(* x/a + y/b = 1 -> bx + ay - ab = 0 *)
-let intercept_form a b = Line { a = b; b = a; c = -.(a *. b) }
-
-(* Same line if the coefficients are proportional. *)
 let line_equal ?(close = 1e-9) (Line l) (Line r) =
   let same x y = Float.abs (x -. y) <= close in
-  same (l.a *. r.b) (l.b *. r.a)
-  && same (l.b *. r.c) (l.c *. r.b)
-  && same (l.a *. r.c) (l.c *. r.a)
+  same l.m r.m && same l.b r.b
 
-(* The line that goes through 2 different points. *)
+(* The line that goes through 2 points at different times. *)
 let through (Point p) (Point q) =
-  Line { a = q.y -. p.y; b = p.x -. q.x; c = (q.x *. p.y) -. (p.x *. q.y) }
+  let m = (q.y -. p.y) /. (q.x -. p.x) in
+  Line { m; b = p.y -. (m *. p.x) }
 
+(* `close` is the vertical distance. *)
 let on_line ?(close = 1e-9) (Line l) (Point p) =
-  Float.abs ((l.a *. p.x) +. (l.b *. p.y) +. l.c) <= close
+  Float.abs ((l.m *. p.x) +. l.b -. p.y) <= close
 
-(* Every 2 different points, once. n x n output. *)
+(* Every 2 points at different times, once. n x n output. *)
 let pairs points =
   let ( let* ) list f = List.concat_map f list in
+  let before (Point p) (Point q) = p.x < q.x in
   let* p = points in
   let* q = points in
-  if p < q then [ (p, q) ] else []
+  if before p q then [ (p, q) ] else []
 
 (* Drop the lines equal to an earlier one. *)
 let distinct ?close lines =
