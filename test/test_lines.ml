@@ -68,7 +68,7 @@ let line_equal =
 let in_range =
   cases times_t
     (fun (start, stop) ->
-      [ 1.; 2.; 3.; 4.; 5. ] |> List.filter (in_range (Range { start; stop })))
+      [ 1.; 2.; 3.; 4.; 5. ] |> List.filter (in_range (maybe_range start stop)))
     [
       ("line", (None, None), [ 1.; 2.; 3.; 4.; 5. ]);
       ("ray from", (Some 2., None), [ 2.; 3.; 4.; 5. ]);
