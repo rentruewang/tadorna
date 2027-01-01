@@ -1,2 +1,3 @@
 (library
- (name tadorna))
+ (name tadorna)
+ (public_name tadorna))

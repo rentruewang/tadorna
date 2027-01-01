@@ -5,22 +5,15 @@
 (generate_opam_files true)
 
 (source
- (github username/reponame))
+ (github rentruewang/tadorna))
 
-(authors "Author Name <author@example.com>")
+(authors "RenChu Wang <patrick1031wang@gmail.com>")
 
-(maintainers "Maintainer Name <maintainer@example.com>")
-
-(license LICENSE)
-
-(documentation https://url/to/documentation)
+(license MIT)
 
 (package
  (name tadorna)
- (synopsis "A short synopsis")
- (description "A longer description")
- (depends ocaml)
- (tags
-  ("add topics" "to describe" your project)))
-
-; See the complete stanza docs at https://dune.readthedocs.io/en/stable/reference/dune-project/index.html
+ (synopsis "A pattern analysis library")
+ (depends
+  (ocaml (>= 5.1))
+  (alcotest (and :with-test (>= 1.10)))))
