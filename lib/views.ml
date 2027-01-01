@@ -1,6 +1,8 @@
 (* Copyright (c) Tadorna Authors - All Rights Reserved *)
 
-(* Displays charts, by filling the data in chart.html. *)
+(* Displays charts, by filling the data in chart.html.
+    Note that the chart is AI generated, but it's read only so should be fine.
+    As a result, this file is mostly AI generated as well to match the schemas. *)
 
 open Candles
 open Lines
