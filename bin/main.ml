@@ -12,7 +12,7 @@ let scale_of (list : candle list) =
   let find_scale_of = function
     | Candle { time = Time first; _ } :: Candle { time = Time second; _ } :: _
       ->
-        seconds_to_scale @@ (second - first)
+        ms_to_scale @@ (second - first)
     | _ -> None
   in
   let found = find_scale_of list in

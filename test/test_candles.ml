@@ -9,6 +9,10 @@ let price_t =
   let pp fmt (Price p) = Format.fprintf fmt "Price %g" p in
   Alcotest.testable pp ( = )
 
+let scale_t =
+  let pp fmt scale = Format.pp_print_string fmt (scale_to_string scale) in
+  Alcotest.testable pp ( = )
+
 let candle_t =
   let pp fmt
       (Candle
@@ -101,6 +105,20 @@ let minutes =
 let seconds =
   cases Alcotest.int seconds_in_scale [ ("M1", M1, 60); ("D1", D1, 86400) ]
 
+(* Same as the seconds, times 1000. *)
+let ms_of_scale =
+  cases Alcotest.int ms_of_scale [ ("M1", M1, 60_000); ("D1", D1, 86_400_000) ]
+
+(* The opposite of `ms_of_scale`, if a scale is exactly that long. *)
+let ms_to_scale =
+  cases (Alcotest.option scale_t) ms_to_scale
+    [
+      ("M1", 60_000, Some M1);
+      ("D1", 86_400_000, Some D1);
+      ("2 hours", 7_200_000, None);
+      ("almost M1", 60_001, None);
+    ]
+
 (* 1 candle per window with trades. A trade is (time in ms, price, quantity). *)
 let candles_of_trades =
   cases (Alcotest.list candle_t)
@@ -135,5 +153,7 @@ let () =
       ("scale_to_string", scale_to_string);
       ("minutes", minutes);
       ("seconds", seconds);
+      ("ms_of_scale", ms_of_scale);
+      ("ms_to_scale", ms_to_scale);
       ("candles_of_trades", candles_of_trades);
     ]
