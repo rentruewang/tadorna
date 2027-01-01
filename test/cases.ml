@@ -1,6 +1,6 @@
 (* Copyright (c) Tadorna Authors - All Rights Reserved *)
 
-(* 1 test per row: (name, input of `f`, output of `f`).
+(* 1 test per row: (test name, input of `f`, output of `f`).
    Like `parametrize` of pytest.
 
    {[
