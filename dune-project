@@ -16,4 +16,5 @@
  (synopsis "A pattern analysis library")
  (depends
   (ocaml (>= 5.1))
+  (yojson (>= 3.0))
   (alcotest (and :with-test (>= 1.10)))))

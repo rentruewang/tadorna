@@ -1,3 +1,14 @@
 (library
  (name tadorna)
- (public_name tadorna))
+ (public_name tadorna)
+ (libraries str yojson))
+
+; Embed the html, so that the library works from anywhere.
+
+(rule
+ (with-stdout-to
+  template.ml
+  (progn
+   (echo "let html = {html|")
+   (cat chart.html)
+   (echo "|html}\n"))))

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tadorna</title>
+<script src="https://cdn.jsdelivr.net/npm/@bokeh/bokehjs@3.10.2/build/js/bokeh.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@bokeh/bokehjs@3.10.2/build/js/bokeh-gl.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@bokeh/bokehjs@3.10.2/build/js/bokeh-api.min.js"></script>
+<style>
+body { display: flex; flex-direction: column; height: 100dvh; margin: 0; background: #11151a; }
+nav { display: flex; justify-content: space-between; gap: 10px; padding: 10px; white-space: nowrap; }
+#scales { display: flex; gap: 4px; overflow-x: auto; }
+button { padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: #8b949e; font: 500 14px system-ui; cursor: pointer; transition: 0.15s; }
+@media (hover: hover) { button:hover { color: #e6edf3; background: #1c2229; } }
+button[aria-pressed=true] { color: #e6edf3; background: #2a323c; }
+main { flex: 1; min-height: 0; display: flex; position: relative; }
+#chart { flex: 1; min-height: 0; cursor: crosshair; }
+#box { position: absolute; left: 10px; top: 6px; max-width: calc(100% - 100px); padding: 6px 10px; border-radius: 8px; background: #2a323c; color: #e6edf3; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+#box:empty { display: none; }
+#prices { position: absolute; right: 0; top: 0; bottom: 120px; width: 60px; cursor: ns-resize; touch-action: none; }
+#prices:hover { background: #ffffff08; }
+</style>
+<nav><div id="scales"></div><div><button id="select">Box</button> <button id="fold" aria-pressed="true">Vol</button></div></nav>
+<main><div id="chart"></div><div id="prices"></div><code id="box"></code></main>
+<script>
+// Read only. Columns, named like the OCaml types. A line is y = mt + b, from start to stop (null: goes on forever).
+// { scale: { candles: { time, opening, high, low, closing, volume }, lines: { m, b, start, stop }, points: { x, y } } }
+const DATA = __DATA__;
+
+// Sources ====
+const source = data => new Bokeh.ColumnDataSource({ data });
+const candles = source({ time: [], opening: [], high: [], low: [], closing: [], volume: [], color: [] });
+const lines = source({ x: [], y: [] });
+const points = source({ x: [], y: [] });
+
+// Plots ====
+Bokeh.require("core/properties").use_theme(Bokeh.Themes.dark_minimal);
+const x_range = new Bokeh.Range1d();
+// The + at the mouse. Both plots share the vertical line.
+const dashes = dimension => new Bokeh.Span({ dimension, line_color: "#8b949e", line_dash: [4, 4], level: "overlay" });
+const vertical = dashes("height");
+const plot = options => {
+  const pan = new Bokeh.PanTool({ dimensions: "width" });
+  const zoom = new Bokeh.WheelZoomTool({ dimensions: "width" });
+  const cursor = new Bokeh.CrosshairTool({ overlay: [dashes("width"), vertical] });
+  const p = Bokeh.Plotting.figure({
+    x_range, y_range: new Bokeh.Range1d(), x_axis_type: "datetime", y_axis_location: "right",
+    output_backend: "webgl", toolbar_location: null, min_border_right: 60,
+    background_fill_color: "#11151a", border_fill_color: "#11151a", outline_line_color: null, tools: [pan, zoom, cursor], ...options,
+  });
+  p.toolbar.active_scroll = zoom;
+  p.grid.grid_line_alpha = 0.07;
+  p.axis.major_label_text_color = "#8b949e";
+  p.axis.major_label_text_font_size = "12px";
+  return p;
+};
+const price = plot({ sizing_mode: "stretch_both" });
+const volume = plot({ sizing_mode: "stretch_width", height: 120 });
+price.xaxis.visible = false;
+volume.yaxis.formatter = new Bokeh.NumeralTickFormatter({ format: "0a" });
+volume.yaxis.ticker = new Bokeh.BasicTicker({ desired_num_ticks: 3 });
+volume.ygrid.visible = false;
+
+const f = field => ({ field });
+const bar = { x: f("time"), color: f("color"), source: candles };
+// A wick is a bar without width, so only its border shows.
+price.vbar({ ...bar, bottom: f("low"), top: f("high"), width: 0 });
+const bodies = [
+  price.vbar({ ...bar, bottom: f("opening"), top: f("closing") }),
+  volume.vbar({ ...bar, bottom: 0, top: f("volume") }),
+];
+price.line({ x: f("x"), y: f("y"), source: lines, color: "royalblue", line_width: 2 });
+price.scatter({ x: f("x"), y: f("y"), source: points, color: "orange", size: 9 });
+
+// View ====
+let data, data_scale, step, auto;
+
+// Bokeh is only given what is on screen. If there are too many candles, every `size` of them are merged.
+function draw() {
+  const { time, opening, high, low, closing, volume: volumes } = data.candles;
+  const from = time.findIndex(t => t >= x_range.start - step);
+  const to = time.findLastIndex(t => t <= x_range.end + step) + 1;
+  if (from < 0 || to <= from) return;
+  const size = 2 ** Math.max(0, Math.ceil(Math.log2((to - from) / 400)));
+
+  const view = { time: [], opening: [], high: [], low: [], closing: [], volume: [], color: [] };
+  for (let i = from - from % size; i < to; i += size) {
+    const last = Math.min(i + size, time.length) - 1;
+    let top = high[i], bottom = low[i], total = volumes[i];
+    for (let j = i + 1; j <= last; j++) {
+      top = Math.max(top, high[j]);
+      bottom = Math.min(bottom, low[j]);
+      total += volumes[j];
+    }
+    view.time.push((time[i] + time[last]) / 2);
+    view.opening.push(opening[i]);
+    view.high.push(top);
+    view.low.push(bottom);
+    view.closing.push(closing[last]);
+    view.volume.push(total);
+    view.color.push(opening[i] <= closing[last] ? "#26a69a" : "#ef5350");
+  }
+
+  bodies.forEach(body => body.glyph.width = { value: size * step * 0.8 });
+  candles.data = view;
+  const bottom = Math.min(...view.low), top = Math.max(...view.high), pad = (top - bottom) / 20;
+  if (auto) price.y_range.setv({ start: bottom - pad, end: top + pad });
+  volume.y_range.setv({ start: 0, end: Math.max(...view.volume) });
+}
+
+// The heights fit the candles, until the prices are scaled by hand. Then they can also be dragged up and down.
+function set_auto(value) {
+  auto = value;
+  price.toolbar.tools[0].dimensions = auto ? "width" : "both";
+  if (auto) draw();
+}
+
+function scale_price(factor) {
+  set_auto(false);
+  const { start, end } = price.y_range;
+  const middle = (start + end) / 2, half = (end - start) / 2 * factor;
+  price.y_range.setv({ start: middle - half, end: middle + half });
+}
+
+function open(scale) {
+  data = DATA[scale];
+  data_scale = scale;
+  const { time } = data.candles, { m, b } = data.lines;
+  step = time[1] - time[0];
+  const start = time[0], end = time.at(-1) + step;
+
+  // All lines are 1 line with gaps (NaN), as drawing them 1 by 1 is slow.
+  const from = data.lines.start.map(t => t ?? start), to = data.lines.stop.map(t => t ?? end);
+  lines.data = { x: m.flatMap((_, i) => [from[i], to[i], NaN]), y: m.flatMap((m, i) => [m * from[i] + b[i], m * to[i] + b[i], NaN]) };
+  points.data = data.points;
+  x_range.setv({ start: Math.max(start - step, end - 150 * step), end });
+  set_auto(true);
+  for (const button of scales.children) button.ariaPressed = button.textContent == scale;
+}
+
+// Page ====
+const scales = document.getElementById("scales");
+for (const scale in DATA) {
+  const button = scales.appendChild(document.createElement("button"));
+  button.textContent = scale;
+  button.onclick = () => open(scale);
+}
+x_range.change.connect(draw);
+
+// Scroll or drag the prices to scale them, double click to fit again.
+const prices = document.getElementById("prices");
+prices.onwheel = event => { event.preventDefault(); scale_price(Math.exp(event.deltaY / 1000)); };
+prices.onpointerdown = event => prices.setPointerCapture(event.pointerId);
+prices.onpointermove = event => { if (event.buttons) scale_price(Math.exp(event.movementY / 200)); };
+prices.ondblclick = () => set_auto(true);
+
+// Select a box. Its text follows it, 1 click selects all of the text. Times are unix ms.
+const box_tool = new Bokeh.BoxSelectTool({ renderers: [], persistent: true });
+const box = box_tool.overlay;
+box.setv({ fill_color: "#8b949e", fill_alpha: 0.15, line_color: "#8b949e", line_width: 1, movable: "none" });
+price.add_tools(box_tool);
+
+const select = document.getElementById("select");
+function set_select(value) {
+  price.toolbar.active_drag = value ? box_tool : price.toolbar.tools[0];
+  select.ariaPressed = value;
+}
+select.onclick = () => {
+  box.visible = false;
+  set_select(select.ariaPressed != "true");
+};
+price.on_event("selectiongeometry", () => set_select(false));
+box.change.connect(() => {
+  const [start, stop] = [box.left, box.right].map(Math.round).sort((a, b) => a - b);
+  const [low, high] = [box.top, box.bottom].map(y => +y.toFixed(2)).sort((a, b) => a - b);
+  document.getElementById("box").textContent = box.visible ? JSON.stringify({ scale: data_scale, start, stop, low, high }) : "";
+});
+
+// Fold the volumes. The times are below the last chart.
+const fold = document.getElementById("fold");
+fold.onclick = () => {
+  const visible = volume.visible = !volume.visible;
+  price.xaxis.visible = !visible;
+  prices.style.bottom = visible ? "120px" : "30px";
+  fold.ariaPressed = visible;
+};
+open(Object.keys(DATA)[0]);
+Bokeh.Plotting.show(new Bokeh.Column({ children: [price, volume], sizing_mode: "stretch_both" }), "#chart");
+</script>

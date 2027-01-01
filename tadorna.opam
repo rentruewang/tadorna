@@ -8,6 +8,7 @@ bug-reports: "https://github.com/rentruewang/tadorna/issues"
 depends: [
   "dune" {>= "3.25"}
   "ocaml" {>= "5.1"}
+  "yojson" {>= "3.0"}
   "alcotest" {with-test & >= "1.10"}
   "odoc" {with-doc}
 ]

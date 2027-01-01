@@ -1,0 +1,42 @@
+(* Copyright (c) Tadorna Authors - All Rights Reserved *)
+
+(* Shows candle files in the browser, 1 button per file.
+   Usage: tadorna <file.csv> ... *)
+
+open Tadorna
+open Candles
+
+(* The time between the first 2 candles tells the scale. *)
+let scale_of (list : candle list) =
+  (* Find the scale. *)
+  let find_scale_of = function
+    | Candle { time = Time first; _ } :: Candle { time = Time second; _ } :: _
+      ->
+        let matches scale = seconds scale * 1000 = second - first in
+        [ M1; M5; M15; H1; H4; D1 ] |> List.find_opt matches
+    | _ -> None
+  in
+  let found = find_scale_of list in
+
+  (* Validate scale *)
+  let check_scale_of list =
+    match find_scale_of list with
+    | None -> ()
+    | scale when scale = found -> ()
+    | _ -> failwith "Scale mismatch found within candles."
+  in
+  check_scale_of list;
+
+  found
+
+let view path =
+  let candles = Binance.read path in
+  match scale_of candles with
+  | Some scale ->
+      Views.View { chart = Chart { scale; candles }; lines = []; points = [] }
+  | None -> failwith ("Unknown scale: " ^ path)
+
+let () =
+  match Array.to_list Sys.argv with
+  | [] | [ _ ] -> prerr_endline "Usage: tadorna <file.csv> ..."
+  | _ :: paths -> paths |> List.map view |> Views.show
