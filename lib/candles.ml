@@ -41,24 +41,24 @@ let minutes = function
   | H4 -> 240
   | D1 -> 60 * 24
 
-let seconds_in_scale scale = 60 * minutes scale
+let secs_in_scale scale = 60 * minutes scale
 
-let seconds_to_scale secs =
-  let matches scale = seconds_in_scale scale = secs in
+let secs_to_scale secs =
+  let matches scale = secs_in_scale scale = secs in
   [ M1; M5; M15; H1; H4; D1 ] |> List.find_opt matches
 
 (* The same in ms, like `time`. *)
-let ms_of_scale scale = 1_000 * seconds_in_scale scale
+let ms_in_scale scale = 1_000 * secs_in_scale scale
 
 let ms_to_scale ms =
-  if ms mod 1_000 = 0 then seconds_to_scale (ms / 1_000) else None
+  if ms mod 1_000 = 0 then secs_to_scale (ms / 1_000) else None
 
 (* Oldest candle first. *)
 type chart = Chart of { scale : scale; candles : candle list }
 
 let time_at_candle_start scale (Time time) =
   (* Get number of ms per scale, so we remove the modulo. *)
-  let ms_per = ms_of_scale scale in
+  let ms_per = ms_in_scale scale in
   Time (time - (time mod ms_per))
 
 let start scale (Trade trade) = time_at_candle_start scale trade.time
