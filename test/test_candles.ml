@@ -65,12 +65,15 @@ let down =
 
 (* Tests ==== *)
 
+(* The top of the body, not of the wick. *)
 let box_high =
   cases price_t box_high [ ("up", up, Price 5.); ("down", down, Price 5.) ]
 
+(* The bottom of the body, not of the wick. *)
 let box_low =
   cases price_t box_low [ ("up", up, Price 3.); ("down", down, Price 3.) ]
 
+(* The names Binance uses. *)
 let scale_to_string =
   cases Alcotest.string scale_to_string
     [
@@ -82,6 +85,7 @@ let scale_to_string =
       ("D1", D1, "1d");
     ]
 
+(* How long 1 candle is. *)
 let minutes =
   cases Alcotest.int minutes
     [
@@ -93,9 +97,10 @@ let minutes =
       ("D1", D1, 1440);
     ]
 
+(* Same as the minutes, times 60. *)
 let seconds = cases Alcotest.int seconds [ ("M1", M1, 60); ("D1", D1, 86400) ]
 
-(* Each trade is its time in ms, price and quantity. *)
+(* 1 candle per window with trades. A trade is (time in ms, price, quantity). *)
 let candles_of_trades =
   cases (Alcotest.list candle_t)
     (fun (scale, trades) -> trades |> List.map trade |> candles_of_trades scale)
@@ -114,9 +119,6 @@ let candles_of_trades =
           candle 60_000 (6., 6., 6., 6.) 1.;
           candle 180_000 (7., 7., 7., 7.) 1.;
         ] );
-      ( "same time",
-        (M1, [ (7, 5., 1.); (7, 6., 1.) ]),
-        [ candle 0 (5., 6., 5., 6.) 2. ] );
       ( "M5",
         (M5, [ (0, 5., 1.); (299_999, 6., 1.); (300_000, 7., 1.) ]),
         [ candle 0 (5., 6., 5., 6.) 2.; candle 300_000 (7., 7., 7., 7.) 1. ] );

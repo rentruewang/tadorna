@@ -38,9 +38,10 @@ let intercept_form a b = Line { m = -.b /. a; b }
 (* at + by + c = 0 -> y = -(a/b)t - c/b *)
 let ax_by_c a b c = Line { m = -.a /. b; b = -.c /. b }
 
+(* Compare if 2 lines are equal, maybe with tolerance. *)
 let line_equal ?(close = 1e-9) (Line l) (Line r) =
-  let same x y = Float.abs (x -. y) <= close in
-  same l.m r.m && same l.b r.b
+  let almost x y = Float.abs (x -. y) <= close in
+  almost l.m r.m && almost l.b r.b
 
 (* The line that goes through 2 points at different times. *)
 let through (Point p) (Point q) =

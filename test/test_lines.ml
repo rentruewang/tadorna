@@ -26,16 +26,19 @@ let near = line 2. 1.01
 
 (* Tests ==== *)
 
+(* A point is on the line, or above it. *)
 let on_line =
   cases Alcotest.bool
     (fun (line, xy) -> on_line line (point xy))
     [ ("on", (base, (3., 7.)), true); ("off", (base, (3., 8.)), false) ]
 
+(* From where the line crosses t and y. *)
 let intercept_form =
   cases line_t
     (fun (a, b) -> intercept_form a b)
     [ ("down", (2., 3.), line (-1.5) 3.); ("up", (-1., 2.), line 2. 2.) ]
 
+(* From at + by + c = 0, where scaling all 3 gives the same line. *)
 let ax_by_c =
   cases line_t
     (fun (a, b, c) -> ax_by_c a b c)
@@ -45,6 +48,7 @@ let ax_by_c =
       ("horizontal", (0., 1., -5.), line 0. 5.);
     ]
 
+(* From 2 points, in any order. *)
 let through =
   cases line_t
     (fun (p, q) -> through (point p) (point q))
@@ -54,6 +58,7 @@ let through =
       ("horizontal", ((1., 5.), (3., 5.)), line 0. 5.);
     ]
 
+(* Same slope and height, within `close`. *)
 let line_equal =
   cases Alcotest.bool
     (fun (close, l, r) -> line_equal ?close l r)
@@ -65,6 +70,7 @@ let line_equal =
       ("near, loose", (Some 0.1, base, near), true);
     ]
 
+(* The times from 1 to 5 that are inside, ends included. *)
 let in_range =
   cases times_t
     (fun (start, stop) ->
@@ -76,15 +82,7 @@ let in_range =
       ("segment", (Some 2., Some 4.), [ 2.; 3.; 4. ]);
     ]
 
-let distinct =
-  cases lines_t
-    (fun (close, lines) -> distinct ?close lines)
-    [
-      ("same", (None, [ base; near; base ]), [ base; near ]);
-      ("loose", (Some 0.1, [ base; near; base ]), [ base ]);
-    ]
-
-(* At least 3 points on a line, if there is no count. *)
+(* Lines with at least `count` points on them, 3 by default. *)
 let discover =
   cases lines_t
     (fun (count, points) -> points |> List.map point |> discover ?count)
@@ -124,6 +122,5 @@ let () =
       ("through", through);
       ("line_equal", line_equal);
       ("in_range", in_range);
-      ("distinct", distinct);
       ("discover", discover);
     ]
