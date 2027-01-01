@@ -15,5 +15,6 @@
  (name tadorna)
  (synopsis "A pattern analysis library")
  (depends
-  (ocaml (>= 5.1))
+  (ocaml (>= 5.3))
+  (yojson (>= 3.0))
   (alcotest (and :with-test (>= 1.10)))))
