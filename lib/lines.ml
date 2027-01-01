@@ -10,7 +10,7 @@ type range =
   | Range of { start : float; stop : float }
   | Start of float
   | Stop of float
-  | No
+  | Unbounded
 
 (* A line inside of a range: 0 ends is a line, 1 is a ray, 2 is a segment. *)
 type part = Part of { line : line; range : range }
@@ -22,12 +22,12 @@ let in_range r t =
   | Range { start; stop } -> after start && before stop
   | Start s -> after s
   | Stop s -> before s
-  | No -> true
+  | Unbounded -> true
 
 (* Convert from float option, float option to the range *)
 let maybe_range start stop =
   match (start, stop) with
-  | None, None -> No
+  | None, None -> Unbounded
   | Some s, None -> Start s
   | None, Some s -> Stop s
   | Some start, Some stop -> Range { start; stop }
