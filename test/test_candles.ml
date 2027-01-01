@@ -1,48 +1,78 @@
 (* Copyright (c) Tadorna Authors - All Rights Reserved *)
 
 open Tadorna.Candles
+open Cases
 
-let candle opening closing =
-  Candle
-    {
-      time = Time 0;
-      opening = Price opening;
-      high = Price 10.;
-      low = Price 0.;
-      closing = Price closing;
-      volume = Qty 1.;
-    }
+(* Types ==== *)
 
 let price_t =
   let pp fmt (Price p) = Format.fprintf fmt "Price %g" p in
   Alcotest.testable pp ( = )
 
+(* Data ==== *)
+
+let up =
+  Candle
+    {
+      time = Time 0;
+      opening = Price 3.;
+      high = Price 10.;
+      low = Price 0.;
+      closing = Price 5.;
+      volume = Qty 1.;
+    }
+
+let down =
+  Candle
+    {
+      time = Time 0;
+      opening = Price 5.;
+      high = Price 10.;
+      low = Price 0.;
+      closing = Price 3.;
+      volume = Qty 1.;
+    }
+
 (* Tests ==== *)
 
-let box opening closing () =
-  let candle = candle opening closing in
-  Alcotest.check price_t "high" (Price 5.) (box_high candle);
-  Alcotest.check price_t "low" (Price 3.) (box_low candle)
+let box_high =
+  cases price_t box_high [ ("up", up, Price 5.); ("down", down, Price 5.) ]
 
-let scale scale name length () =
-  Alcotest.(check string) "name" name (scale_to_string scale);
-  Alcotest.(check int) "minutes" length (minutes scale);
-  Alcotest.(check int) "seconds" (length * 60) (seconds scale)
+let box_low =
+  cases price_t box_low [ ("up", up, Price 3.); ("down", down, Price 3.) ]
+
+let scale_to_string =
+  cases Alcotest.string scale_to_string
+    [
+      ("M1", M1, "1m");
+      ("M5", M5, "5m");
+      ("M15", M15, "15m");
+      ("H1", H1, "1h");
+      ("H4", H4, "4h");
+      ("D1", D1, "1d");
+    ]
+
+let minutes =
+  cases Alcotest.int minutes
+    [
+      ("M1", M1, 1);
+      ("M5", M5, 5);
+      ("M15", M15, 15);
+      ("H1", H1, 60);
+      ("H4", H4, 240);
+      ("D1", D1, 1440);
+    ]
+
+let seconds = cases Alcotest.int seconds [ ("M1", M1, 60); ("D1", D1, 86400) ]
 
 (* Main ==== *)
 
 let () =
-  let test name f = Alcotest.test_case name `Quick f in
   Alcotest.run "candles"
     [
-      ("box", [ test "up" (box 3. 5.); test "down" (box 5. 3.) ]);
-      ( "scale",
-        [
-          test "M1" (scale M1 "1m" 1);
-          test "M5" (scale M5 "5m" 5);
-          test "M15" (scale M15 "15m" 15);
-          test "H1" (scale H1 "1h" 60);
-          test "H4" (scale H4 "4h" 240);
-          test "D1" (scale D1 "1d" 1440);
-        ] );
+      ("box_high", box_high);
+      ("box_low", box_low);
+      ("scale_to_string", scale_to_string);
+      ("minutes", minutes);
+      ("seconds", seconds);
     ]

@@ -5,6 +5,18 @@ type point = Point of { x : float; y : float }
 (* y = mt + b. Here t is time, the x of a point, so a line is never vertical. *)
 type line = Line of { m : float; b : float }
 
+(* Times. Without a start or a stop, it goes on forever on that side. *)
+type range = Range of { start : float option; stop : float option }
+
+(* A line inside of a range: 0 ends is a line, 1 is a ray, 2 is a segment. *)
+type part = Part of { line : line; range : range }
+
+let in_range (Range r) t =
+  let after start = start <= t in
+  let before stop = t <= stop in
+  Option.fold r.start ~none:true ~some:after
+  && Option.fold r.stop ~none:true ~some:before
+
 (* t/a + y/b = 1 -> y = -(b/a)t + b *)
 let intercept_form a b = Line { m = -.b /. a; b }
 

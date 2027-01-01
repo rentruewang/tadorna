@@ -15,5 +15,5 @@
  (name tadorna)
  (synopsis "A pattern analysis library")
  (depends
-  ocaml
-  (alcotest :with-test)))
+  (ocaml (>= 5.1))
+  (alcotest (and :with-test (>= 1.10)))))
