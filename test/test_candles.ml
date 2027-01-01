@@ -98,7 +98,8 @@ let minutes =
     ]
 
 (* Same as the minutes, times 60. *)
-let seconds = cases Alcotest.int seconds [ ("M1", M1, 60); ("D1", D1, 86400) ]
+let seconds =
+  cases Alcotest.int seconds_in_scale [ ("M1", M1, 60); ("D1", D1, 86400) ]
 
 (* 1 candle per window with trades. A trade is (time in ms, price, quantity). *)
 let candles_of_trades =

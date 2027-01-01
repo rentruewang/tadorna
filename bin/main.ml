@@ -12,17 +12,17 @@ let scale_of (list : candle list) =
   let find_scale_of = function
     | Candle { time = Time first; _ } :: Candle { time = Time second; _ } :: _
       ->
-        let matches scale = seconds scale * 1000 = second - first in
-        [ M1; M5; M15; H1; H4; D1 ] |> List.find_opt matches
+        seconds_to_scale @@ (second - first)
     | _ -> None
   in
   let found = find_scale_of list in
 
   (* Validate scale *)
-  let check_scale_of list =
+  let rec check_scale_of list =
     match find_scale_of list with
     | None -> ()
-    | scale when scale = found -> ()
+    (* Scan over list, check if all are the same. *)
+    | scale when scale = found -> check_scale_of @@ List.drop 1 list
     | _ -> failwith "Scale mismatch found within candles."
   in
   check_scale_of list;
